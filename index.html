@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .board-container {
+            position: relative;
+            border: 2px solid #8B4513;
+            border-radius: 4px;
+            background-color: #DEB887;
+            padding: 10px;
+        }
+
+        #chess-board {
+            display: block;
+            cursor: pointer;
+        }
+
+        .game-info {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-width: 200px;
+        }
+
+        .game-status {
+            margin-bottom: 20px;
+        }
+
+        .current-player {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .game-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .captured-pieces {
+            margin-top: 20px;
+        }
+
+        .captured-pieces h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+        }
+
+        .captured-list {
+            min-height: 30px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 5px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="board-container">
+            <canvas id="chess-board" width="640" height="640"></canvas>
+        </div>
+        
+        <div class="game-info">
+            <div class="game-status">
+                <div class="current-player" id="current-player">White to move</div>
+                <div id="game-message"></div>
+            </div>
+            
+            <div class="game-controls">
+                <button id="new-game-btn">New Game</button>
+                <button id="undo-btn" disabled>Undo Move</button>
+            </div>
+            
+            <div class="captured-pieces">
+                <h3>Captured White Pieces</h3>
+                <div class="captured-list" id="captured-white"></div>
+                
+                <h3>Captured Black Pieces</h3>
+                <div class="captured-list" id="captured-black"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/types.js"></script>
+    <script src="js/spriteManager.js"></script>
+    <script src="js/gameState.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/gameManager.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game Tests</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+        }
+        .test-pass {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .test-fail {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .test-summary {
+            font-weight: bold;
+            font-size: 18px;
+            margin-top: 20px;
+        }
+        #test-canvas {
+            border: 1px solid #ccc;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chess Game Unit Tests</h1>
+    
+    <div class="test-container">
+        <h2>Board Rendering Tests</h2>
+        <canvas id="test-canvas" width="640" height="640"></canvas>
+        <div id="test-results"></div>
+        <div id="test-summary" class="test-summary"></div>
+    </div>
+
+    <!-- Include the chess game files -->
+    <script src="js/types.js"></script>
+    <script src="js/gameState.js"></script>
+    <script src="js/renderer.js"></script>
+    
+    <!-- Test framework -->
+    <script>
+        class TestFramework {
+            constructor() {
+                this.tests = [];
+                this.passed = 0;
+                this.failed = 0;
+            }
+
+            test(name, testFunction) {
+                this.tests.push({ name, testFunction });
+            }
+
+            async runTests() {
+                const resultsContainer = document.getElementById('test-results');
+                const summaryContainer = document.getElementById('test-summary');
+                
+                resultsContainer.innerHTML = '';
+                this.passed = 0;
+                this.failed = 0;
+
+                for (const test of this.tests) {
+                    try {
+                        await test.testFunction();
+                        this.addResult(resultsContainer, test.name, true);
+                        this.passed++;
+                    } catch (error) {
+                        this.addResult(resultsContainer, test.name, false, error.message);
+                        this.failed++;
+                    }
+                }
+
+                summaryContainer.innerHTML = `
+                    Tests completed: ${this.passed + this.failed} | 
+                    Passed: ${this.passed} | 
+                    Failed: ${this.failed}
+                `;
+            }
+
+            addResult(container, testName, passed, errorMessage = '') {
+                const div = document.createElement('div');
+                div.className = `test-result ${passed ? 'test-pass' : 'test-fail'}`;
+                div.innerHTML = `
+                    <strong>${passed ? '✓' : '✗'} ${testName}</strong>
+                    ${errorMessage ? `<br><small>Error: ${errorMessage}</small>` : ''}
+                `;
+                container.appendChild(div);
+            }
+
+            assert(condition, message) {
+                if (!condition) {
+                    throw new Error(message || 'Assertion failed');
+                }
+            }
+
+            assertEqual(actual, expected, message) {
+                if (actual !== expected) {
+                    throw new Error(message || `Expected ${expected}, but got ${actual}`);
+                }
+            }
+
+            assertNotNull(value, message) {
+                if (value === null || value === undefined) {
+                    throw new Error(message || 'Expected value to not be null/undefined');
+                }
+            }
+        }
+
+        // Create test framework instance
+        const testFramework = new TestFramework();
+    </script>
+
+    <!-- Board Rendering Tests -->
+    <script>
+        // Test setup
+        let renderer;
+        let canvas;
+
+        // Initialize test environment
+        document.addEventListener('DOMContentLoaded', function() {
+            canvas = document.getElementById('test-canvas');
+            renderer = new ChessRenderer(canvas);
+            
+            // Run tests after initialization
+            setTimeout(() => {
+                runBoardRenderingTests();
+            }, 100);
+        });
+
+        function runBoardRenderingTests() {
+            // Test 1: ChessRenderer constructor
+            testFramework.test('ChessRenderer constructor initializes correctly', () => {
+                testFramework.assertNotNull(renderer, 'Renderer should be created');
+                testFramework.assertNotNull(renderer.canvas, 'Canvas should be set');
+                testFramework.assertNotNull(renderer.ctx, 'Context should be set');
+                testFramework.assertEqual(renderer.squareSize, 80, 'Square size should be 80');
+                testFramework.assertEqual(renderer.boardSize, 640, 'Board size should be 640');
+            });
+
+            // Test 2: drawBoard method exists and executes
+            testFramework.test('drawBoard method exists and executes without errors', () => {
+                testFramework.assert(typeof renderer.drawBoard === 'function', 'drawBoard should be a function');
+                
+                // This should not throw an error
+                renderer.drawBoard();
+                
+                // Verify canvas has been drawn to (check if canvas is not blank)
+                const imageData = renderer.ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const hasNonTransparentPixels = Array.from(imageData.data).some((value, index) => 
+                    index % 4 === 3 && value > 0 // Check alpha channel
+                );
+                testFramework.assert(hasNonTransparentPixels, 'Canvas should have been drawn to');
+            });
+
+            // Test 3: Board colors are alternating
+            testFramework.test('Board renders with alternating square colors', () => {
+                renderer.drawBoard();
+                
+                // Sample pixels from different squares to verify alternating colors
+                const ctx = renderer.ctx;
+                
+                // Get pixel from square a1 (bottom-left, should be dark)
+                const a1Pixel = ctx.getImageData(40, 600, 1, 1).data; // Center of a1 square
+                
+                // Get pixel from square a2 (should be light)
+                const a2Pixel = ctx.getImageData(40, 520, 1, 1).data; // Center of a2 square
+                
+                // Colors should be different
+                const a1Color = `rgb(${a1Pixel[0]}, ${a1Pixel[1]}, ${a1Pixel[2]})`;
+                const a2Color = `rgb(${a2Pixel[0]}, ${a2Pixel[1]}, ${a2Pixel[2]})`;
+                
+                testFramework.assert(a1Color !== a2Color, 
+                    `Adjacent squares should have different colors. a1: ${a1Color}, a2: ${a2Color}`);
+            });
+
+            // Test 4: Coordinate labels are drawn
+            testFramework.test('Coordinate labels are drawn correctly', () => {
+                renderer.drawBoard();
+                
+                // Check if drawCoordinates method exists
+                testFramework.assert(typeof renderer.drawCoordinates === 'function', 
+                    'drawCoordinates should be a function');
+                
+                // Verify that text has been drawn by checking if canvas content changed
+                // after calling drawCoordinates
+                const ctx = renderer.ctx;
+                
+                // Clear and draw board without coordinates
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw squares only
+                for (let rank = 0; rank < 8; rank++) {
+                    for (let file = 0; file < 8; file++) {
+                        const isLight = (rank + file) % 2 === 0;
+                        const color = isLight ? renderer.lightSquareColor : renderer.darkSquareColor;
+                        
+                        ctx.fillStyle = color;
+                        ctx.fillRect(
+                            file * renderer.squareSize,
+                            (7 - rank) * renderer.squareSize,
+                            renderer.squareSize,
+                            renderer.squareSize
+                        );
+                    }
+                }
+                
+                const imageDataBefore = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                
+                // Now add coordinates
+                renderer.drawCoordinates();
+                
+                const imageDataAfter = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                
+                // Compare image data to ensure coordinates were added
+                let hasChanged = false;
+                for (let i = 0; i < imageDataBefore.data.length; i++) {
+                    if (imageDataBefore.data[i] !== imageDataAfter.data[i]) {
+                        hasChanged = true;
+                        break;
+                    }
+                }
+                
+                testFramework.assert(hasChanged, 'Canvas should change after drawing coordinates');
+            });
+
+            // Test 5: getSquareFromCoordinates method
+            testFramework.test('getSquareFromCoordinates converts coordinates correctly', () => {
+                testFramework.assert(typeof renderer.getSquareFromCoordinates === 'function', 
+                    'getSquareFromCoordinates should be a function');
+                
+                // Test corner squares
+                const a1 = renderer.getSquareFromCoordinates(40, 600); // Center of a1
+                testFramework.assertNotNull(a1, 'Should return a square for valid coordinates');
+                testFramework.assertEqual(a1.rank, 0, 'a1 should have rank 0');
+                testFramework.assertEqual(a1.file, 0, 'a1 should have file 0');
+                
+                const h8 = renderer.getSquareFromCoordinates(600, 40); // Center of h8
+                testFramework.assertNotNull(h8, 'Should return a square for valid coordinates');
+                testFramework.assertEqual(h8.rank, 7, 'h8 should have rank 7');
+                testFramework.assertEqual(h8.file, 7, 'h8 should have file 7');
+                
+                // Test invalid coordinates
+                const invalid = renderer.getSquareFromCoordinates(-10, -10);
+                testFramework.assertEqual(invalid, null, 'Should return null for invalid coordinates');
+            });
+
+            // Test 6: getSquareCenter method
+            testFramework.test('getSquareCenter returns correct coordinates', () => {
+                testFramework.assert(typeof renderer.getSquareCenter === 'function', 
+                    'getSquareCenter should be a function');
+                
+                const a1Square = new Square(0, 0);
+                const a1Center = renderer.getSquareCenter(a1Square);
+                
+                testFramework.assertEqual(a1Center.x, 40, 'a1 center x should be 40');
+                testFramework.assertEqual(a1Center.y, 600, 'a1 center y should be 600');
+                
+                const h8Square = new Square(7, 7);
+                const h8Center = renderer.getSquareCenter(h8Square);
+                
+                testFramework.assertEqual(h8Center.x, 600, 'h8 center x should be 600');
+                testFramework.assertEqual(h8Center.y, 40, 'h8 center y should be 40');
+            });
+
+            // Test 7: Color constants are properly defined
+            testFramework.test('Color constants are properly defined', () => {
+                testFramework.assertNotNull(renderer.lightSquareColor, 'Light square color should be defined');
+                testFramework.assertNotNull(renderer.darkSquareColor, 'Dark square color should be defined');
+                testFramework.assertNotNull(renderer.highlightColor, 'Highlight color should be defined');
+                testFramework.assertNotNull(renderer.selectedColor, 'Selected color should be defined');
+                testFramework.assertNotNull(renderer.checkColor, 'Check color should be defined');
+                
+                // Verify they are valid CSS colors (basic check)
+                testFramework.assert(renderer.lightSquareColor.startsWith('#'), 
+                    'Light square color should be a hex color');
+                testFramework.assert(renderer.darkSquareColor.startsWith('#'), 
+                    'Dark square color should be a hex color');
+            });
+
+            // Run all tests
+            testFramework.runTests();
+        }
+    </script>
+</body>
+</html>
